@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biên bản họp cơ quan</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 0 auto; padding: 14px; background: #f3f5f9; color: #222; }
+    h2 { color: #8b1a1a; text-align: center; margin: 8px 0 4px; }
+    .the { background: #fff; border-radius: 10px; padding: 14px; margin-top: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .the h3 { margin: 0 0 10px; font-size: 17px; color: #1a4d8f; }
+    label { font-weight: bold; display: block; margin-top: 10px; font-size: 14px; }
+    input, textarea { width: 100%; padding: 9px; font-size: 15px; border: 1px solid #ccc; border-radius: 7px; margin-top: 4px; font-family: inherit; }
+    textarea { min-height: 80px; resize: vertical; }
+    #banGhi { min-height: 200px; }
+    .hang { display: flex; gap: 10px; }
+    .hang > div { flex: 1; }
+    .nut { padding: 12px 14px; font-size: 16px; border: none; border-radius: 8px; color: #fff; cursor: pointer; }
+    .nut:disabled { opacity: .5; cursor: default; }
+    .xanh { background: #188038; } .do { background: #d93025; } .lam { background: #1a73e8; } .xam { background: #5f6368; }
+    .thanh-nut { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    #trangThai { margin-top: 8px; font-weight: bold; }
+    .dang-ghi { color: #d93025; animation: nhay 1.2s infinite; }
+    @keyframes nhay { 50% { opacity: .4; } }
+    #tamThoi { color: #888; font-style: italic; min-height: 20px; margin-top: 6px; }
+    .canhbao { background: #fff4e5; border-left: 4px solid #f29900; padding: 10px; margin-top: 10px; border-radius: 6px; font-size: 14px; }
+    .goiy { font-size: 13px; color: #666; margin-top: 4px; }
+    #ketQua a { display: inline-block; margin: 6px 8px 0 0; padding: 10px 14px; border-radius: 8px; color: #fff; text-decoration: none; font-weight: bold; }
+    #thongBao { margin-top: 10px; font-weight: bold; }
+    .an { display: none; }
+  </style>
+</head>
+<body>
+  <h2>BIÊN BẢN HỌP CƠ QUAN</h2>
+  <p class="goiy" style="text-align:center">Ghi âm → Tóm tắt → Kiểm tra → Xuất biên bản (Google Docs, Word, PDF)</p>
+
+  <!-- KẾT NỐI -->
+  <div class="the">
+    <h3>🔑 Mã truy cập</h3>
+    <div class="hang">
+      <div><input id="maTruyCap" type="password" placeholder="Nhập mã truy cập (chỉ cần nhập 1 lần)"></div>
+      <div style="flex:0"><button class="nut lam" id="kiemTra" style="margin-top:4px">Kiểm tra</button></div>
+    </div>
+    <div id="ketNoi" class="goiy"></div>
+  </div>
+
+  <!-- BƯỚC 1 -->
+  <div class="the">
+    <h3>1. Thông tin cuộc họp</h3>
+    <label>Chủ đề cuộc họp</label>
+    <input id="chuDe" placeholder="VD: giao ban tháng 12/2026">
+    <div class="hang">
+      <div><label>Ngày họp</label><input id="ngay" type="date"></div>
+      <div><label>Bắt đầu</label><input id="gioBatDau" type="time"></div>
+      <div><label>Kết thúc</label><input id="gioKetThuc" type="time"></div>
+    </div>
+    <label>Địa điểm</label>
+    <input id="diaDiem" placeholder="VD: Phòng họp Trung tâm">
+    <div class="hang">
+      <div><label>Chủ trì</label><input id="chuTri" placeholder="Họ tên, chức vụ"></div>
+      <div><label>Thư ký</label><input id="thuKy" placeholder="Họ tên, chức vụ"></div>
+    </div>
+    <label>Thành phần tham dự (mỗi người một dòng)</label>
+    <textarea id="thanhPhan"></textarea>
+  </div>
+
+  <!-- BƯỚC 2 -->
+  <div class="the">
+    <h3>2. Ghi nội dung cuộc họp</h3>
+    <div class="thanh-nut">
+      <button class="nut xanh" id="batDau">🎤 Bắt đầu ghi</button>
+      <button class="nut do" id="dung" disabled>⏹ Dừng</button>
+      <button class="nut xam" id="xoaBanGhi">🗑 Xoá bản ghi</button>
+    </div>
+    <div id="trangThai">Chưa ghi.</div>
+    <div id="tamThoi"></div>
+    <label>Bản ghi (có thể sửa trực tiếp hoặc dán văn bản vào)</label>
+    <textarea id="banGhi"></textarea>
+    <p class="goiy">Đặt máy gần người nói. Khi đổi người phát biểu, nên nói rõ tên, ví dụ: "Đồng chí Hùng phát biểu...". Máy không tự phân biệt được ai đang nói.</p>
+  </div>
+
+  <!-- BƯỚC 3 -->
+  <div class="the">
+    <h3>3. Tóm tắt và kiểm tra</h3>
+    <button class="nut lam" id="tomTat">✨ Tóm tắt nội dung</button>
+    <div id="vungCanhBao" class="canhbao an"></div>
+    <label>Nội dung chính (mỗi ý một dòng)</label>
+    <textarea id="noiDungChinh"></textarea>
+    <label>Ý kiến thảo luận</label>
+    <textarea id="yKien"></textarea>
+    <label>Kết luận</label>
+    <textarea id="ketLuan"></textarea>
+    <label>Phân công thực hiện</label>
+    <textarea id="phanCong"></textarea>
+    <p class="goiy">Hãy đọc lại và sửa trước khi xuất. Nội dung nào không có trong cuộc họp thì xoá đi.</p>
+  </div>
+
+  <!-- BƯỚC 4 -->
+  <div class="the">
+    <h3>4. Xuất biên bản</h3>
+    <label style="font-weight:normal"><input type="checkbox" id="dinhKem" style="width:auto"> Đính kèm bản ghi nguyên văn ở cuối biên bản (phụ lục)</label>
+    <div class="thanh-nut">
+      <button class="nut xanh" id="xuat">📄 Tạo biên bản và xuất file</button>
+      <button class="nut xam" id="moSo">📒 Mở sổ theo dõi</button>
+    </div>
+    <div id="thongBao"></div>
+    <div id="ketQua"></div>
+  </div>
+
+<script>
+  // ===== DÁN LINK ỨNG DỤNG WEB CỦA APPS SCRIPT VÀO ĐÂY (kết thúc bằng /exec) =====
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyQLPg5_P9tfWNZyHCYjOV_aekYUJt2z7wnJlrkzfyqfqBqN-V0dPylsXqUIL36RMG6/exec';
+  // ===============================================================================
+
+  const $ = id => document.getElementById(id);
+
+  // ---- Gọi Apps Script ----
+  async function goiApi(hanhDong, thamSo) {
+    if (!API_URL.startsWith('https://script.google.com/')) {
+      throw new Error('Chưa dán link Apps Script vào API_URL trong file index.html.');
+    }
+    const body = Object.assign({ hanhDong: hanhDong, ma: $('maTruyCap').value.trim() }, thamSo || {});
+    let res;
+    try {
+      res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // tránh lỗi CORS
+        body: JSON.stringify(body)
+      });
+    } catch (e) {
+      throw new Error('Không kết nối được máy chủ. Kiểm tra mạng và quyền truy cập "Bất kỳ ai" khi triển khai.');
+    }
+    let data;
+    try { data = await res.json(); }
+    catch (e) { throw new Error('Máy chủ trả về dữ liệu lạ. Kiểm tra lại link API_URL.'); }
+    if (!data.ok) throw new Error(data.loi || 'Lỗi không rõ.');
+    return data.kq;
+  }
+
+  // Nhớ mã truy cập trên máy
+  try { $('maTruyCap').value = localStorage.getItem('bienBanHop_ma') || ''; } catch (e) {}
+  $('maTruyCap').addEventListener('change', () => {
+    try { localStorage.setItem('bienBanHop_ma', $('maTruyCap').value.trim()); } catch (e) {}
+  });
+  $('kiemTra').onclick = async () => {
+    try { localStorage.setItem('bienBanHop_ma', $('maTruyCap').value.trim()); } catch (e) {}
+    $('ketNoi').style.color = '#666'; $('ketNoi').textContent = 'Đang kiểm tra...';
+    try {
+      await goiApi('kiemTra');
+      $('ketNoi').style.color = '#188038'; $('ketNoi').textContent = '✅ Kết nối thành công.';
+    } catch (e) {
+      $('ketNoi').style.color = '#d93025'; $('ketNoi').textContent = '❌ ' + e.message;
+    }
+  };
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let nd = null, dangGhi = false, dongHo = null, giayDaGhi = 0;
+
+  // ---- Lưu tạm trên máy để không mất bản ghi nếu lỡ đóng trang ----
+  const KHOA = 'bienBanHop_banGhi';
+  function luuTam() { try { localStorage.setItem(KHOA, $('banGhi').value); } catch (e) {} }
+  try { const cu = localStorage.getItem(KHOA); if (cu) $('banGhi').value = cu; } catch (e) {}
+  $('banGhi').addEventListener('input', luuTam);
+
+  // ---- Mặc định ngày hôm nay ----
+  const homNay = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  $('ngay').value = homNay.getFullYear() + '-' + pad(homNay.getMonth() + 1) + '-' + pad(homNay.getDate());
+  const gioHienTai = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+
+  function trangThai(text, dangGhiNhay) {
+    $('trangThai').textContent = text;
+    $('trangThai').className = dangGhiNhay ? 'dang-ghi' : '';
+  }
+  function thongBao(text, loi) {
+    $('thongBao').style.color = loi ? '#d93025' : '#188038';
+    $('thongBao').textContent = text;
+  }
+
+  // ---- GHI GIỌNG NÓI ----
+  function khoiDongNhanDien() {
+    nd = new SR();
+    nd.lang = 'vi-VN';
+    nd.continuous = true;
+    nd.interimResults = true;
+
+    nd.onresult = e => {
+      let tamThoi = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript.trim();
+        if (e.results[i].isFinal) {
+          if (t) {
+            const bg = $('banGhi');
+            bg.value += (bg.value && !bg.value.endsWith('\n') ? ' ' : '') + t + '.';
+            bg.scrollTop = bg.scrollHeight;
+            luuTam();
+          }
+        } else {
+          tamThoi += t + ' ';
+        }
+      }
+      $('tamThoi').textContent = tamThoi;
+    };
+
+    nd.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        dungGhi();
+        trangThai('⚠ Không dùng được micro. Hãy cho phép micro, hoặc chạm vào ô Bản ghi và dùng nút micro trên bàn phím điện thoại.');
+      }
+    };
+
+    // Chrome tự ngắt sau một lúc im lặng → tự khởi động lại khi vẫn đang ghi
+    nd.onend = () => {
+      if (dangGhi) setTimeout(() => { try { nd.start(); } catch (e) {} }, 250);
+    };
+
+    nd.start();
+  }
+
+  $('batDau').onclick = () => {
+    if (!SR) {
+      trangThai('⚠ Trình duyệt không hỗ trợ ghi giọng nói. Hãy dùng Chrome, hoặc dùng nút micro trên bàn phím điện thoại để nói vào ô Bản ghi.');
+      return;
+    }
+    if (!$('gioBatDau').value) $('gioBatDau').value = gioHienTai();
+    if ($('banGhi').value && !$('banGhi').value.endsWith('\n')) $('banGhi').value += '\n';
+    dangGhi = true;
+    try { khoiDongNhanDien(); } catch (e) { dangGhi = false; trangThai('Lỗi: ' + e.message); return; }
+    $('batDau').disabled = true; $('dung').disabled = false;
+    clearInterval(dongHo);
+    dongHo = setInterval(() => {
+      giayDaGhi++;
+      trangThai('● Đang ghi... ' + Math.floor(giayDaGhi / 60) + ':' + pad(giayDaGhi % 60), true);
+    }, 1000);
+  };
+
+  function dungGhi() {
+    dangGhi = false;
+    clearInterval(dongHo);
+    if (nd) { try { nd.stop(); } catch (e) {} }
+    $('batDau').disabled = false; $('dung').disabled = true;
+    $('tamThoi').textContent = '';
+  }
+
+  $('dung').onclick = () => {
+    dungGhi();
+    $('gioKetThuc').value = gioHienTai();
+    trangThai('Đã dừng. Tổng thời gian ghi: ' + Math.floor(giayDaGhi / 60) + ' phút ' + (giayDaGhi % 60) + ' giây.');
+  };
+
+  $('xoaBanGhi').onclick = () => {
+    if (!$('banGhi').value) return;
+    if (confirm('Xoá toàn bộ bản ghi? Không thể hoàn tác.')) {
+      $('banGhi').value = ''; luuTam(); giayDaGhi = 0; trangThai('Chưa ghi.');
+    }
+  };
+
+  // ---- TÓM TẮT ----
+  $('tomTat').onclick = () => {
+    if (dangGhi) $('dung').click();
+    const banGhi = $('banGhi').value.trim();
+    if (banGhi.length < 30) { alert('Bản ghi quá ngắn, chưa đủ để tóm tắt.'); return; }
+    const nut = $('tomTat');
+    nut.disabled = true; nut.textContent = '⏳ Đang tóm tắt...';
+    goiApi('tomTat', { banGhi: banGhi, chuDe: $('chuDe').value })
+      .then(kq => {
+        $('noiDungChinh').value = kq.noiDungChinh.join('\n');
+        $('yKien').value = kq.yKien.map(y =>
+          (y.nguoi ? y.nguoi + ': ' : '') + (y.noiDung || '')).filter(Boolean).join('\n');
+        $('ketLuan').value = kq.ketLuan.join('\n');
+        $('phanCong').value = kq.phanCong.map(p => {
+          let s = p.viec || '';
+          if (p.nguoiThucHien) s += ' — Thực hiện: ' + p.nguoiThucHien;
+          if (p.thoiHan) s += ' — Thời hạn: ' + p.thoiHan;
+          return s;
+        }).filter(Boolean).join('\n');
+        const cb = $('vungCanhBao');
+        if (kq.canKiemTra.length) {
+          cb.innerHTML = '<b>⚠ Cần kiểm tra lại:</b><br>' +
+            kq.canKiemTra.map(s => '• ' + s.replace(/</g, '&lt;')).join('<br>');
+          cb.classList.remove('an');
+        } else {
+          cb.classList.add('an');
+        }
+        nut.disabled = false; nut.textContent = '✨ Tóm tắt lại';
+      })
+      .catch(err => {
+        alert(err.message);
+        nut.disabled = false; nut.textContent = '✨ Tóm tắt nội dung';
+      });
+  };
+
+  // ---- MỞ SỔ THEO DÕI ----
+  $('moSo').onclick = () => {
+    const nut = $('moSo');
+    nut.disabled = true; nut.textContent = '⏳ Đang mở...';
+    goiApi('laySo')
+      .then(url => {
+        $('ketQua').innerHTML = '<a target="_blank" style="background:#188038" href="' + url + '">📒 Bấm để mở sổ theo dõi</a>';
+        nut.disabled = false; nut.textContent = '📒 Mở sổ theo dõi';
+      })
+      .catch(err => {
+        thongBao('❌ ' + err.message, true);
+        nut.disabled = false; nut.textContent = '📒 Mở sổ theo dõi';
+      });
+  };
+
+  // ---- XUẤT BIÊN BẢN ----
+  $('xuat').onclick = () => {
+    if (dangGhi) $('dung').click();
+    if (!$('noiDungChinh').value.trim() && !$('ketLuan').value.trim()) {
+      if (!confirm('Chưa có nội dung tóm tắt. Vẫn tạo biên bản?')) return;
+    }
+    const d = {};
+    ['chuDe','ngay','gioBatDau','gioKetThuc','diaDiem','chuTri','thuKy','thanhPhan',
+     'noiDungChinh','yKien','ketLuan','phanCong','banGhi'].forEach(id => d[id] = $(id).value);
+    d.dinhKemBanGhi = $('dinhKem').checked;
+
+    const nut = $('xuat');
+    nut.disabled = true; nut.textContent = '⏳ Đang tạo biên bản...';
+    $('ketQua').innerHTML = ''; thongBao('');
+    goiApi('taoBienBan', { duLieu: d })
+      .then(kq => {
+        thongBao('✅ Đã tạo biên bản và lưu vào Google Drive.');
+        $('ketQua').innerHTML =
+          '<a target="_blank" style="background:#1a73e8" href="' + kq.docUrl + '">📝 Mở Google Docs</a>' +
+          '<a target="_blank" style="background:#2b579a" href="' + kq.taiWord + '">⬇ Tải Word (.docx)</a>' +
+          '<a target="_blank" style="background:#d93025" href="' + kq.taiPdf + '">⬇ Tải PDF</a>' +
+          (kq.soUrl ? '<a target="_blank" style="background:#188038" href="' + kq.soUrl + '">📒 Sổ theo dõi</a>' : '');
+        nut.disabled = false; nut.textContent = '📄 Tạo biên bản và xuất file';
+      })
+      .catch(err => {
+        thongBao('❌ ' + err.message, true);
+        nut.disabled = false; nut.textContent = '📄 Tạo biên bản và xuất file';
+      });
+  };
+</script>
+</body>
+</html>
